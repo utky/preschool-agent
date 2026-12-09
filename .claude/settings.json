@@ -25,7 +25,6 @@
     ]
   },
   "permissions": {
-    "defaultMode": "plan",
     "allow": [
       "Bash(git:*)",
       "Bash(ls:*)",
