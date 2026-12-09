@@ -30,15 +30,24 @@ WITH generated AS (
                 content_type = 'application/pdf'
                 {% if var('start_datetime', none) is not none and var('end_datetime', none) is not none %}
 
+                    -- ウィンドウ下限は extraction_lookback_hours だけ過去に広げる
+                    -- （modified_gmt より GCS 到着が遅れた PDF が境界でどの実行にも拾われない問題への対策）
+                    -- 成功済み URI は下の NOT IN で除外されるため、重なった範囲の再抽出は発生しない
                     -- Object Table の述語プッシュダウンを活用するため updated でスキャン範囲を絞る
                     -- modified_gmt（WordPress更新日時）と updated（GCSアップロード時刻）のズレを考慮して +1日のバッファを持たせる
-                    AND updated >= TIMESTAMP('{{ var("start_datetime") }}')
+                    AND updated >= TIMESTAMP_SUB(
+                        TIMESTAMP('{{ var("start_datetime") }}'),
+                        INTERVAL {{ var('extraction_lookback_hours', 24) | int }} HOUR
+                    )
                     AND updated < TIMESTAMP_ADD(TIMESTAMP('{{ var("end_datetime") }}'), INTERVAL 1 DAY)
-                    -- updated_at カラムの定義と一致させるため modified_gmt 優先で正確な時間ウィンドウ判定を行う
+                    -- updated_at カラムの定義と一致させるため modified_gmt 優先で時間ウィンドウ判定を行う
                     AND COALESCE(
                         TIMESTAMP((SELECT value FROM UNNEST(metadata) WHERE name = 'modified_gmt')),
                         updated
-                    ) >= TIMESTAMP('{{ var("start_datetime") }}')
+                    ) >= TIMESTAMP_SUB(
+                        TIMESTAMP('{{ var("start_datetime") }}'),
+                        INTERVAL {{ var('extraction_lookback_hours', 24) | int }} HOUR
+                    )
                     AND COALESCE(
                         TIMESTAMP((SELECT value FROM UNNEST(metadata) WHERE name = 'modified_gmt')),
                         updated
