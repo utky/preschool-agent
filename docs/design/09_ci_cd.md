@@ -18,6 +18,12 @@ graph LR
     H --> K[BigQuery]
 ```
 
+#### Node.js バージョン方針
+
+- 実行環境（`backend/Dockerfile`・`crawler/Dockerfile` の `node:XX-slim`）と CI/CD（`actions/setup-node` の `node-version`）は **同じ Node.js LTS メジャー** に揃える（現在: **Node.js 26 LTS**）
+- `@types/node` のメジャーは実行環境の Node.js メジャーに合わせる（型が実行環境より新しいと、存在しない API の利用を型検査で検出できないため）
+- 以下の各ワークフロー例の `node-version` は記述当時のものであり、実際の値は `.github/workflows/*.yml` を正とする
+
 ### 9.2. フロントエンド (Vite + React)
 
 #### ビルドフロー
