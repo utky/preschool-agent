@@ -1,4 +1,4 @@
-FROM node:22-slim AS deps
+FROM node:26-slim AS deps
 WORKDIR /app
 
 # ルートのworkspace設定・lockfile + 各workspaceのpackage.jsonをコピー
@@ -9,7 +9,7 @@ COPY frontend/package.json ./frontend/
 # ネスト配置することがあるため、存在しない場合でも COPY できるようディレクトリを作成しておく
 RUN npm ci -w backend && mkdir -p backend/node_modules
 
-FROM node:22-slim AS builder
+FROM node:26-slim AS builder
 WORKDIR /app/backend
 COPY --from=deps /app/node_modules ../node_modules
 COPY --from=deps /app/backend/node_modules ./node_modules
@@ -18,7 +18,7 @@ RUN npm run build
 
 # ルートと backend の node_modules を開発時と同じ階層で配置し、
 # Node.js のモジュール解決（backend/node_modules → ../node_modules）を再現する
-FROM node:22-slim AS runner
+FROM node:26-slim AS runner
 WORKDIR /app/backend
 ENV NODE_ENV=production
 COPY --from=deps /app/node_modules ../node_modules
