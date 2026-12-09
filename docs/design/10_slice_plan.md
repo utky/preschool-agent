@@ -129,3 +129,28 @@ dbt Job は成功扱いで、エラーはどこにも記録されていなかっ
 #### 修正3: アラート（`tf/modules/monitoring`）
 
 dbt Job のログに `assert_all_pdfs_extracted` の警告が出たら、既存のメール通知チャンネルへ通知するログベースアラートを追加する。
+
+---
+
+## バグ修正: PDFパイプライン課題4 — 時間ウィンドウ境界での取りこぼし（2026-12-09判明）
+
+### 症状
+
+2026-12-04 以降 `assert_all_pdfs_extracted` が `WARN 1` を出し続け、PDF Extraction Failure Alert が発火した。
+`3217_R8 たんぽぽ通信 12.04.pdf` が `raw_documents` にあるのに staging に 1 行もなかった（`not_processed`）。
+
+### 根本原因
+
+- `modified_gmt` = 2026-12-04 08:59:44 UTC、GCS `updated` = 2026-12-04 15:00:24 UTC（クローラー取得が約 6 時間遅れた）
+- 09:00 UTC 実行（ウィンドウ `[03:00, 09:00)`）時点ではまだ GCS に無かった
+- 15:00 UTC 実行（ウィンドウ `[09:00, 15:00)`）では `modified_gmt` が開始時刻の 44 秒前のため対象外
+- ウィンドウ判定は `modified_gmt` 優先だが、GCS への到着は後になりうるため、境界付近の PDF がどの実行にも拾われない
+
+### 修正方針（`stg_pdf_uploads__extracted_texts`）
+
+- ウィンドウ下限を dbt 変数 `extraction_lookback_hours`（デフォルト 24）だけ過去に広げる
+  - `updated` / `modified_gmt` の両方の下限に適用する。上限は変更しない
+- 成功済み URI は incremental の `NOT IN` で除外されるため、重なった範囲の PDF は再抽出されない（Gemini コスト増なし）
+- `unique_key='uri'` の merge のため、行の重複も発生しない
+- 副作用: 失敗行（`is_extracted = FALSE`）は lookback 期間中、毎回の実行で再試行される（自動リトライとして許容）
+- Workflow（`tf/modules/scheduler/workflow.yaml`）とクローラーは変更しない

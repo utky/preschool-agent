@@ -186,7 +186,7 @@ dbt/models/
 ```
 
 **dbt実行スケジュール**: Cloud Scheduler `0 0,6,12,18 * * *`（6時間間隔）
-**増分処理**: `start_datetime`/`end_datetime` 変数でフィルタリング
+**増分処理**: `start_datetime`/`end_datetime` 変数でフィルタリング。境界での取りこぼしを防ぐため、下限は `extraction_lookback_hours`（デフォルト 24）だけ過去に広げる（成功済み URI は除外されるため再抽出は発生しない）
 
 **抽出失敗の扱い**: `stg_pdf_uploads__extracted_texts` は成功・失敗とも 1 URI 1 行で保存する。
 `is_extracted`（`status = '' AND extracted_markdown IS NOT NULL`）が FALSE の行は失敗で、`ml_generate_text_status` にエラー文言が残る。
