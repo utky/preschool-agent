@@ -1,5 +1,5 @@
 # ベースイメージを指定
-FROM mcr.microsoft.com/devcontainers/typescript-node
+FROM mcr.microsoft.com/devcontainers/typescript-node:26
 
 # noninteractiveに設定し、apt-getの実行時にプロンプトが出ないようにする
 ENV DEBIAN_FRONTEND=noninteractive
