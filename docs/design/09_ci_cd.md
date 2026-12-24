@@ -21,6 +21,8 @@ graph LR
 #### Node.js バージョン方針
 
 - 実行環境（`backend/Dockerfile`・`crawler/Dockerfile` の `node:XX-slim`）と CI/CD（`actions/setup-node` の `node-version`）は **同じ Node.js LTS メジャー** に揃える（現在: **Node.js 26 LTS**）
+- Dockerfile のベースイメージは **パッチバージョンまで固定** する（例: `node:26.15.1-slim`）。浮動タグ（`node:26-slim`）では再ビルドしない限りセキュリティ修正が入らず、本番で動くバージョンも追跡できないため。Node.js のセキュリティリリース時は明示的にタグを上げて再デプロイする
+- devcontainer（`.devcontainer/Dockerfile`）も同じ Node.js メジャーのタグ（`typescript-node:26`）を指定する
 - `@types/node` のメジャーは実行環境の Node.js メジャーに合わせる（型が実行環境より新しいと、存在しない API の利用を型検査で検出できないため）
 - 以下の各ワークフロー例の `node-version` は記述当時のものであり、実際の値は `.github/workflows/*.yml` を正とする
 
