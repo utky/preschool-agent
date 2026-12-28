@@ -64,7 +64,7 @@ generated AS (
         ml_generate_text_status
     FROM
         ML.GENERATE_TEXT(
-            model `{{ var('gcp_project_id') }}.{{ var('dataset_id') }}.gemini_flash_model`,
+            model `{{ var('gcp_project_id') }}.{{ var('dataset_id') }}.gemini_3_5_flash_model`,
             table source,
             STRUCT(
                 TRUE AS flatten_json_output,
@@ -75,7 +75,7 @@ generated AS (
                     "temperature": 0.0,
                     "maxOutputTokens": 256,
                     "thinkingConfig": {
-                      "thinkingBudget": 0
+                      "thinkingLevel": "MINIMAL"
                     },
                     "responseMimeType": "application/json",
                     "responseSchema": {

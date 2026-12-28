@@ -31,6 +31,12 @@ export const chatAgent = new Agent({
 - 結果が見つからない場合はその旨を伝える
 - 回答で根拠を示す場合は、文書へのリンクをMarkdown形式 [文書タイトル](/documents/{document_id}) で記載する
 - 回答の最後に「参照文書:」として使用した文書のリンク一覧を記載する`,
-  model: vertex('gemini-2.5-flash'),
+  // 選定理由・thinkingLevel の指定は docs/adr/ADR-006 を参照（省略時は medium で思考しコストが増える）
+  model: vertex('gemini-3.5-flash'),
+  defaultOptions: {
+    // 既定の 5 ステップでは検索の途中で打ち切られ、空の回答になることがある
+    maxSteps: 10,
+    providerOptions: { vertex: { thinkingConfig: { thinkingLevel: 'minimal' } } },
+  },
   tools: { vectorSearch: vectorSearchTool, titleSearch: titleSearchTool, keywordSearch: keywordSearchTool },
 })

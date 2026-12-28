@@ -25,7 +25,8 @@ sample AS (
     ) AS prompt
   FROM `lofilab.school_agent.stg_pdf_uploads__extracted_texts` AS s
   CROSS JOIN rules_agg AS r
-  LIMIT 10
+  ORDER BY s.updated_at DESC, s.document_id
+  LIMIT 30
 ),
 
 result_flash AS (
@@ -61,10 +62,10 @@ result_flash AS (
   WHERE ml_generate_text_status = ''
 ),
 
-result_lite AS (
-  SELECT document_id, ml_generate_text_llm_result AS lite_result
+result_candidate AS (
+  SELECT document_id, ml_generate_text_llm_result AS candidate_result
   FROM ML.GENERATE_TEXT(
-    MODEL `lofilab.school_agent.gemini_flash_lite_model`,
+    MODEL `lofilab.school_agent.gemini_3_5_flash_model`,
     TABLE sample,
     STRUCT(
       TRUE AS flatten_json_output,
@@ -73,7 +74,7 @@ result_lite AS (
         "generationConfig": {
           "temperature": 0.0,
           "maxOutputTokens": 256,
-          "thinkingConfig": {"thinkingBudget": 0},
+          "thinkingConfig": {"thinkingLevel": "MINIMAL"},
           "responseMimeType": "application/json",
           "responseSchema": {
             "type": "OBJECT",
@@ -99,10 +100,10 @@ SELECT
   s.original_filename,
   JSON_VALUE(f.flash_result, '$.document_type') AS flash_type,
   JSON_VALUE(f.flash_result, '$.publish_date')  AS flash_date,
-  JSON_VALUE(l.lite_result,  '$.document_type') AS lite_type,
-  JSON_VALUE(l.lite_result,  '$.publish_date')  AS lite_date,
-  JSON_VALUE(f.flash_result, '$.document_type') = JSON_VALUE(l.lite_result, '$.document_type') AS type_match
+  JSON_VALUE(l.candidate_result,  '$.document_type') AS candidate_type,
+  JSON_VALUE(l.candidate_result,  '$.publish_date')  AS candidate_date,
+  JSON_VALUE(f.flash_result, '$.document_type') = JSON_VALUE(l.candidate_result, '$.document_type') AS type_match
 FROM sample AS s
 JOIN result_flash AS f USING (document_id)
-JOIN result_lite  AS l USING (document_id)
+JOIN result_candidate  AS l USING (document_id)
 ORDER BY type_match ASC, s.document_id;

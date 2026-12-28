@@ -49,7 +49,8 @@ WITH sample AS (
   FROM `lofilab.school_agent.stg_pdf_uploads__extracted_texts` AS s
   LEFT JOIN `lofilab.school_agent.dim_documents` AS d ON s.document_id = d.document_id
   WHERE s.extracted_markdown IS NOT NULL
-  LIMIT 3
+  ORDER BY s.updated_at DESC, s.document_id
+  LIMIT 12
 ),
 
 result_flash AS (
@@ -92,10 +93,10 @@ result_flash AS (
   WHERE ml_generate_text_status = ''
 ),
 
-result_lite AS (
-  SELECT document_id, ml_generate_text_llm_result AS lite_result
+result_candidate AS (
+  SELECT document_id, ml_generate_text_llm_result AS candidate_result
   FROM ML.GENERATE_TEXT(
-    MODEL `lofilab.school_agent.gemini_flash_lite_model`,
+    MODEL `lofilab.school_agent.gemini_3_5_flash_model`,
     TABLE sample,
     STRUCT(
       TRUE AS flatten_json_output,
@@ -104,7 +105,7 @@ result_lite AS (
         "generationConfig": {
           "temperature": 0.0,
           "maxOutputTokens": 8192,
-          "thinkingConfig": {"thinkingBudget": 0},
+          "thinkingConfig": {"thinkingLevel": "MINIMAL"},
           "responseMimeType": "application/json",
           "responseSchema": {
             "type": "OBJECT",
@@ -145,31 +146,31 @@ flash_stats AS (
   GROUP BY document_id, flash_result
 ),
 
-lite_stats AS (
+candidate_stats AS (
   SELECT
     document_id,
-    ARRAY_LENGTH(JSON_QUERY_ARRAY(lite_result, '$.events')) AS lite_event_count,
+    ARRAY_LENGTH(JSON_QUERY_ARRAY(candidate_result, '$.events')) AS candidate_event_count,
     COUNTIF(SAFE.PARSE_DATE('%Y-%m-%d', JSON_VALUE(ev, '$.event_date')) IS NOT NULL)
-      AS lite_valid_dates,
-    lite_result
-  FROM result_lite,
-    UNNEST(JSON_QUERY_ARRAY(lite_result, '$.events')) AS ev
-  GROUP BY document_id, lite_result
+      AS candidate_valid_dates,
+    candidate_result
+  FROM result_candidate,
+    UNNEST(JSON_QUERY_ARRAY(candidate_result, '$.events')) AS ev
+  GROUP BY document_id, candidate_result
 )
 
 SELECT
   f.document_id,
   f.flash_event_count,
-  l.lite_event_count,
-  ABS(f.flash_event_count - l.lite_event_count)   AS count_diff,
+  l.candidate_event_count,
+  ABS(f.flash_event_count - l.candidate_event_count)   AS count_diff,
   f.flash_valid_dates,
-  l.lite_valid_dates,
+  l.candidate_valid_dates,
   -- 合否判定
-  ABS(f.flash_event_count - l.lite_event_count) <= 2 AS count_ok,
-  l.lite_valid_dates = l.lite_event_count            AS all_dates_valid,
+  ABS(f.flash_event_count - l.candidate_event_count) <= 2 AS count_ok,
+  l.candidate_valid_dates = l.candidate_event_count            AS all_dates_valid,
   -- 生の JSON（詳細確認用）
   f.flash_result                                     AS flash_raw,
-  l.lite_result                                      AS lite_raw
+  l.candidate_result                                      AS candidate_raw
 FROM flash_stats AS f
-JOIN lite_stats  AS l USING (document_id)
+JOIN candidate_stats  AS l USING (document_id)
 ORDER BY count_diff DESC;

@@ -2,7 +2,7 @@ version: 2
 
 models:
   - name: stg_pdf_uploads__extracted_texts
-    description: "Gemini 2.5 FlashでPDFからテキストを抽出したステージングモデル"
+    description: "Gemini 3.5 FlashでPDFからテキストを抽出したステージングモデル"
     columns:
       - name: uri
         description: "GCS URI"
@@ -16,7 +16,7 @@ models:
       - name: original_filename
         description: "オリジナルファイル名（メタデータからURLデコード済み）"
       - name: extracted_markdown
-        description: "Gemini 2.5 FlashでMarkdown形式で抽出されたテキスト（抽出失敗行はNULL）"
+        description: "Gemini 3.5 FlashでMarkdown形式で抽出されたテキスト（抽出失敗行はNULL）"
         data_tests:
           - not_null:
               config:

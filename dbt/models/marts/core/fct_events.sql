@@ -13,7 +13,7 @@
 --   - 和暦→西暦変換ルールを明示
 --   - 期間イベントを開始/終了の複数イベントに分割する指示を追加
 --   - Few-shot 例を追加
---   - thinkingBudget を 0 に戻す（プロンプト詳細化により不要と判断、コスト削減）
+--   - thinkingLevel は MINIMAL にする（プロンプト詳細化により思考は不要と判断、コスト削減）
 --     ※ docs/design/02_pdf_parsing.md の「Thinking無効化」方針に準拠
 
 WITH source AS (  -- noqa: ST03
@@ -86,7 +86,7 @@ generated AS (
         ml_generate_text_status
     FROM
         ML.GENERATE_TEXT(
-            model `{{ var('gcp_project_id') }}.{{ var('dataset_id') }}.gemini_flash_model`,
+            model `{{ var('gcp_project_id') }}.{{ var('dataset_id') }}.gemini_3_5_flash_model`,
             table source,
             STRUCT(
                 TRUE AS flatten_json_output,
@@ -96,7 +96,7 @@ generated AS (
                     "temperature": 0.0,
                     "maxOutputTokens": 8192,
                     "thinkingConfig": {
-                      "thinkingBudget": 0
+                      "thinkingLevel": "MINIMAL"
                     },
                     "responseMimeType": "application/json",
                     "responseSchema": {

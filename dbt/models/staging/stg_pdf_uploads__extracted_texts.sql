@@ -22,7 +22,7 @@ WITH generated AS (
         ml_generate_text_llm_result,
         ml_generate_text_status
     FROM ML.GENERATE_TEXT(
-        model `{{ var('gcp_project_id') }}.{{ var('dataset_id') }}.gemini_flash_model`,
+        model `{{ var('gcp_project_id') }}.{{ var('dataset_id') }}.gemini_3_5_flash_model`,
         (
             SELECT *
             FROM {{ source('pdf_uploads', 'raw_documents') }}
@@ -71,7 +71,7 @@ WITH generated AS (
                 "temperature": 0.0,
                 "maxOutputTokens": 8192,
                 "thinkingConfig": {
-                  "thinkingBudget": 0
+                  "thinkingLevel": "MINIMAL"
                 },
                 "responseMimeType": "application/json",
                 "responseSchema": {
