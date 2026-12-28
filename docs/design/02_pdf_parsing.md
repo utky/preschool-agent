@@ -4,9 +4,9 @@
 
 | 決定 | 内容 | ADR |
 |---|---|---|
-| PDF解析エンジン | BigQuery ML.GENERATE_TEXT（Gemini 2.5 Flash） | [ADR-002](../adr/ADR-002-pdf-parsing-bigquery-gemini.md) |
+| PDF解析エンジン | BigQuery ML.GENERATE_TEXT（Gemini 3.5 Flash / 東京リージョン） | [ADR-002](../adr/ADR-002-pdf-parsing-bigquery-gemini.md)、[ADR-006](../adr/ADR-006-gemini-3-5-flash-migration.md) |
 | チャンク識別 | UUID v4、1チャンク=1レコード | [ADR-003](../adr/ADR-003-chunk-uuid-design.md) |
-| Thinking無効化 | thinkingBudget: 0（コスト最適化） | [ADR-004](../adr/ADR-004-thinking-budget-disabled.md) |
+| Thinking無効化 | thinkingLevel: MINIMAL（コスト最適化） | [ADR-004](../adr/ADR-004-thinking-budget-disabled.md)、[ADR-006](../adr/ADR-006-gemini-3-5-flash-migration.md) |
 | PDF取得経路 | WordPress REST APIクローラー → GCS | [ADR-005](../adr/ADR-005-wordpress-crawler.md) |
 
 ### 2.1. 解析ワークフロー

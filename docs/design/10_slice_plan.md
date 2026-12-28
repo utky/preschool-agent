@@ -7,7 +7,7 @@
 | フロントエンド | Vite + React + Tailwind CSS（Cloud Storage配信） |
 | バックエンド | Hono（Cloud Run）+ Mastra |
 | PDF取得 | WordPress REST APIクローラー（Cloud Run Job）|
-| データパイプライン | dbt + BigQuery ML.GENERATE_TEXT（Gemini 2.5 Flash） |
+| データパイプライン | dbt + BigQuery ML.GENERATE_TEXT（Gemini 3.5 Flash） |
 | ベクトル検索 | BigQuery Vector Index（COSINE IVF） |
 | インフラ | OpenTofu、Cloud Storage（フロントエンド）、Secret Manager |
 | CI/CD | GitHub Actions |

@@ -1,7 +1,7 @@
 # ADR-002: PDF解析にBigQuery ML.GENERATE_TEXT（Gemini 2.5 Flash）採用
 
 ## Status
-Accepted
+Accepted（モデル選定は [ADR-006](./ADR-006-gemini-3-5-flash-migration.md) で置き換え）
 
 ## Context
 

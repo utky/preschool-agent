@@ -28,7 +28,7 @@ graph TD
 
 #### 11.2.1. LLM (大規模言語モデル)
 
--   **実装**: Mastraが提供するLLMラッパーを介して、Googleの **Gemini** モデルを利用する。
+-   **実装**: Mastraが提供するLLMラッパーを介して、Googleの **Gemini 3.5 Flash**（Vertex AI 東京リージョン、`thinkingLevel: minimal`）を利用する。選定理由は [ADR-006](../adr/ADR-006-gemini-3-5-flash-migration.md)。
 -   **役割**: `BigQuery Retriever Tool` によって検索されたコンテキスト情報、プロンプトテンプレート、および会話履歴に基づき、自然で適切な回答を生成する。
 
 #### 11.2.2. BigQuery Retriever Tool

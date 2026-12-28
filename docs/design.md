@@ -27,3 +27,4 @@
 - [ADR-003: チャンク識別にUUID v4採用](./adr/ADR-003-chunk-uuid-design.md)
 - [ADR-004: Thinking無効化（thinkingBudget: 0）](./adr/ADR-004-thinking-budget-disabled.md)
 - [ADR-005: WordPressクローラーへの移行](./adr/ADR-005-wordpress-crawler.md)
+- [ADR-006: Gemini 3.5 Flash（東京リージョン）への移行](./adr/ADR-006-gemini-3-5-flash-migration.md)
