@@ -41,6 +41,14 @@ models:
         description: "チャンク総数"
       - name: updated_at
         description: "GCSオブジェクトの最終更新日時"
+      - name: classified_at
+        description: "LLM で文書種別を判定した時刻（記録開始前の行は NULL）"
+      - name: llm_input_tokens
+        description: "LLM の入力トークン数（記録開始前の行は NULL）"
+      - name: llm_output_tokens
+        description: "LLM の出力トークン数（思考を除く。記録開始前の行は NULL）"
+      - name: llm_thoughts_tokens
+        description: "LLM の思考トークン数（出力単価で課金される。記録開始前の行は NULL）"
 
   - name: fct_events
     description: "PDFから抽出したイベント・行事予定のファクトテーブル"
@@ -163,3 +171,38 @@ models:
         description: "文書種別（冗長: RAG用）"
       - name: publish_date
         description: "発行日（冗長: RAG用）"
+
+unit_tests:
+  - name: test_events_are_unnested_and_invalid_rows_dropped
+    description: "イベントが 1 行ずつ展開され、重複は詳しい説明に集約、日付不正・0 件・生成失敗の文書は行を作らないこと"
+    model: fct_events
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('int_events__generated')
+        rows:
+          - {document_id: "doc_ok", is_generated: true, events_json: '{"events":[{"event_date":"2027-01-08","event_time":"09:00","event_title":"始業式","event_description":"短い"},{"event_date":"2027-01-08","event_time":"09:00","event_title":"始業式","event_description":"より詳しい説明"},{"event_date":"1月9日","event_title":"日付不正","event_description":"x"}]}'}
+          - {document_id: "doc_zero", is_generated: true, events_json: '{"events":[]}'}
+          - {document_id: "doc_failed", is_generated: false, events_json: '{"events":[{"event_date":"2027-01-10"'}
+    expect:
+      rows:
+        - {document_id: "doc_ok", event_date: "2027-01-08", event_title: "始業式", event_description: "より詳しい説明"}
+
+  - name: test_existing_documents_are_not_reprocessed
+    description: "incremental 実行時、fct_events に既にある文書は対象外で、新しい文書だけが追加されること"
+    model: fct_events
+    overrides:
+      macros:
+        is_incremental: true
+    given:
+      - input: ref('int_events__generated')
+        rows:
+          - {document_id: "doc_old", is_generated: true, events_json: '{"events":[{"event_date":"2027-01-08","event_title":"既存","event_description":"x"}]}'}
+          - {document_id: "doc_new", is_generated: true, events_json: '{"events":[{"event_date":"2027-02-06","event_title":"お遊戯会","event_description":"y"}]}'}
+      - input: this
+        rows:
+          - {document_id: "doc_old"}
+    expect:
+      rows:
+        - {document_id: "doc_new", event_date: "2027-02-06", event_title: "お遊戯会", event_description: "y"}

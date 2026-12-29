@@ -39,4 +39,9 @@ models:
           - not_null
       - name: processed_at
         description: "ML.GENERATE_TEXT で処理した時刻（失敗行の再試行時は上書き）"
-
+      - name: llm_input_tokens
+        description: "LLM の入力トークン数（記録開始前の行は NULL）"
+      - name: llm_output_tokens
+        description: "LLM の出力トークン数（思考を除く。記録開始前の行は NULL）"
+      - name: llm_thoughts_tokens
+        description: "LLM の思考トークン数（出力単価で課金される。記録開始前の行は NULL）"

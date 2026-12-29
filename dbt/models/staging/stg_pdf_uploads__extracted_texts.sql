@@ -7,7 +7,8 @@
             "field": "updated_at",
             "data_type": "timestamp"
         },
-        cluster_by=["uri"]
+        cluster_by=["uri"],
+        on_schema_change='append_new_columns'
     )
 }}
 
@@ -19,7 +20,7 @@ WITH generated AS (
         md5_hash,
         metadata,
         updated,
-        ml_generate_text_llm_result,
+        ml_generate_text_result,
         ml_generate_text_status
     FROM ML.GENERATE_TEXT(
         model `{{ var('gcp_project_id') }}.{{ var('dataset_id') }}.gemini_3_5_flash_model`,
@@ -64,7 +65,7 @@ WITH generated AS (
         ),
         STRUCT(
             'あなたはPDFドキュメントのテキスト抽出専門家です。PDFに含まれる実際の文書コンテンツのみをMarkdown形式で抽出してください。\n\n## 抽出ルール\n- 見出し（H1〜H3）、箇条書き、番号付きリスト、表はMarkdown記法で再現する\n- 太字・斜体などの強調は適切なMarkdown記法を使う\n- 段落間には空行を入れる\n\n## 除外・無視するもの\n- 「start of OCR」「end of OCR」などのOCR処理マーカー\n- ページ番号・ヘッダー・フッターの繰り返し要素\n- 文書の内容と無関係なメタデータ・処理コメント\n- スキャン品質情報・ファイル情報などの技術的ノイズ\n\n## 出力形式\n整形されたMarkdownテキストのみを出力する。説明文や前置き（「以下が抽出内容です」など）は不要。' AS prompt,  -- noqa: LT05
-            TRUE AS flatten_json_output,
+            FALSE AS flatten_json_output,
             '''
             {
               "generationConfig": {
@@ -91,6 +92,13 @@ WITH generated AS (
             ''' AS model_params
         )
     )
+),
+
+parsed AS (
+    SELECT
+        *,
+        {{ llm_result_text() }} AS ml_generate_text_llm_result
+    FROM generated
 )
 
 SELECT
@@ -135,6 +143,7 @@ SELECT
         AND JSON_VALUE(ml_generate_text_llm_result, '$.extracted_markdown') IS NOT NULL,
         FALSE
     ) AS is_extracted,
-    CURRENT_TIMESTAMP() AS processed_at
+    CURRENT_TIMESTAMP() AS processed_at,
+    {{ llm_usage_columns() }}
 -- 失敗行も残す（ml_generate_text_status にエラー文言を保持し、検知テストで通知する）
-FROM generated
+FROM parsed

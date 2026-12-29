@@ -3,7 +3,7 @@
         materialized='incremental',
         unique_key='chunk_id',
         incremental_strategy='merge',
-        schema='school_agent',
+        schema=env_var('DBT_DATASET', 'school_agent'),
         labels={
             'layer': 'intermediate',
             'application': 'school-agent'

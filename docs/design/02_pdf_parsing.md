@@ -198,6 +198,13 @@ incremental は成功済み URI のみ除外するため、ウィンドウ内の
 
 **イベント抽出の再送防止**: `int_events__generated` は LLM の結果を 1 文書 1 行で保存する。イベント 0 件でも成功なら `is_generated = TRUE` となり、以後の実行で LLM に送らない。
 失敗した文書は `attempt_count` が 3 になるまで再試行し、残った失敗は `tests/assert_all_events_generated.sql`（warn）で検知する。
-導入前の文書は `on-run-start` の `init_int_events_generated` が LLM を呼ばずに移行する（既存の `event_id` を維持するため）。
+テーブルの初回作成時は、既存の `fct_events` から LLM を呼ばずに結果を引き継ぐ（既存の `event_id` を維持するため）。
+
+**検証用データセットでの実行**: 本番に触れずに試すときは、環境変数 `DBT_DATASET` に検証用データセット名を指定し、exports を除いて実行する。
+`on-run-start` の `assert_consistent_datasets` が、出力先の混在や本番バケットへの出力を検知すると何も実行せずに停止する。
+
+```bash
+cd dbt && DBT_PROFILES_DIR="$PWD" DBT_DATASET=<検証用データセット> dbt build --exclude exports
+```
 
 **思考トークンの監視**: LLM を呼ぶ各モデルに使用量を記録し、`tests/assert_no_llm_thoughts_tokens.sql`（warn）で検知する（[ADR-006](../adr/ADR-006-gemini-3-5-flash-migration.md)）。
