@@ -77,20 +77,16 @@ if [ "$EXT" = "sql" ]; then
 ${LINT_OUTPUT}"
   fi
 
-  # dbt モデルの thinkingBudget が 0 以外に設定されていないかチェック
-  if echo "$FILE_PATH" | grep -q "/dbt/models/"; then
-    THINKING_LINES=$(grep -n '"thinkingBudget"' "$FILE_PATH" 2>/dev/null || true)
-    if [ -n "$THINKING_LINES" ]; then
-      NON_ZERO=$(echo "$THINKING_LINES" | grep -v '"thinkingBudget": 0' || true)
-      if [ -n "$NON_ZERO" ]; then
-        block_with_reason "thinkingBudget が 0 以外の値に設定されています。
-Vertex AI コスト削減のため thinkingBudget: 0 を使用してください。
+  # ML.GENERATE_TEXT を使う dbt モデルで thinkingLevel: MINIMAL が指定されているかチェック
+  if echo "$FILE_PATH" | grep -q "/dbt/models/" && grep -q 'ML\.GENERATE_TEXT(' "$FILE_PATH"; then
+    BAD_LINES=$(grep -nE '"thinking(Budget|Level)"' "$FILE_PATH" | grep -v '"thinkingLevel": "MINIMAL"' || true)
+    if [ -n "$BAD_LINES" ] || ! grep -q '"thinkingLevel": "MINIMAL"' "$FILE_PATH"; then
+      block_with_reason "ML.GENERATE_TEXT の thinkingConfig には \"thinkingLevel\": \"MINIMAL\" を指定してください（省略・thinkingBudget は不可）。
 
 問題の箇所:
-${NON_ZERO}
+${BAD_LINES:-thinkingLevel の指定がありません}
 
 参考: .claude/rules/thinking-budget.md"
-      fi
     fi
   fi
 fi

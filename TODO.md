@@ -325,24 +325,17 @@ dbtモデル（5モデル、20テスト）は定義済みだが、BigQuery上で
 
 ## 技術的負債・改善メモ
 
-### BigQuery LLMモデルのコスト最適化 - TODO（2026/07以降）
+### Gemini 2.5 Flash からの移行 - マージ・動作確認待ち
 
-**背景:**
-現在 BigQuery ML で使用中の `gemini-2.5-flash` はサポート終了日が **2026/10/16**。
-コスト削減候補として `gemini-2.5-flash-lite`（約1/6）と `gemini-3.1-flash-lite`（約1/2）を調査したが、
-いずれも現時点（2026/05）では `asia-northeast1` に展開されておらず使用不可。
+`gemini-2.5-flash` の終了日（2026/10/20）を過ぎたため、`gemini-3.5-flash`（東京リージョン）へ移行する。
+モデル選定と品質比較の結果は [ADR-006](docs/adr/ADR-006-gemini-3-5-flash-migration.md) を参照。
 
-**アクション:**
-- [ ] **2026/07/01以降**: `gemini-3.1-flash-lite` の `asia-northeast1` 対応を確認する
-  - 価格: 入力 $0.275/1M tokens、出力 $1.65/1M tokens（非グローバル。現行 gemini-2.5-flash の約1/2）
-  - 公式に2026/07/01から非グローバルリージョン課金開始とアナウンスされており、対応展開が見込まれる
-  - 確認方法: `bq_verify/step1_create_lite_model.sql` の ENDPOINT を `gemini-3.1-flash-lite` に変えて実行
-- [ ] asia-northeast1 対応を確認できたら `bq_verify/` のSQLで品質比較を実行
-  - 合格基準: 分類一致率 ≥ 80%、OCR長差 ≤ 20%、イベント件数差 ≤ ±2
-- [ ] 合格後に `dbt/macros/create_ocr_model.sql` の ENDPOINT を変更し、2026/10 廃止前に移行完了させる
-
-**関連ファイル:**
-- `bq_verify/` — 品質比較用SQLクエリ（SELECT のみ、本番データ使用、書き込みなし）
+- [x] 東京リージョンで使える後継モデルの確認
+- [x] `bq_verify/` のSQLで品質比較
+- [x] dbt・チャットのモデル切り替え
+- [ ] マージ後、新着PDFの抽出とチャットの応答を本番で確認
+- [ ] 確認後、旧リモートモデル `school_agent.gemini_flash_model` を削除
+- [ ] `text-embedding-005` の後継を検討する（終了日 2027/04/01）
 
 ---
 

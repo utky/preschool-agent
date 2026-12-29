@@ -19,18 +19,23 @@ WITH sample AS (
       '以下のキーワードが出現する場合は特に予定に関する記述である可能性が高いです。\n',
       '来月、日時、行事予定、日にち、令和、提出\n\n',
       '# 年の補完ルール\n',
-      '月日のみ（例: 「4月7日」）の記述は文書発行日の年を基準に西暦年を補完してください。\n',
-      '日本の学年度は4月始まりです。発行日が属する年度（例: 発行が2026-03-29なら令和7年度=2025年4月〜2026年3月）の範囲内で日付を解釈してください。\n',
-      '発行月より前の月（例: 発行が3月で1月・2月のイベント）は原則として同年と判断してください。\n',
-      '翌年への推定は、文書に「来年」「翌年度」等の明示的な表現がある場合のみ行ってください。\n\n',
+      '年が明記されている場合は、その年に従ってください。\n',
+      '月日のみ（例: 「4月7日」）の記述は、発行日に最も近い日付になる年を補完してください。発行日より前の日付になっても構いません。\n',
+      '- 発行が2026-12-25で「1月28日」→ 2027-01-28\n',
+      '- 発行が2026-03-29で「4月7日」→ 2026-04-07\n',
+      '- 発行が2026-03-10で「2月20日」→ 2026-02-20\n',
+      'ただし、年間行事予定のように年度全体の予定を示す記述は、その年度（4月〜翌年3月）の範囲で補完してください（例: 令和8年度の年間予定の「3月15日」→ 2027-03-15）。\n',
+      '「令和9年度入園」のような対象年度の記述は、受付日や提出期限の年を示すものではありません。\n\n',
       '# 期間イベントの扱い\n',
       '「〇月△日〜□月▽日まで春休み」のような期間の記述は以下のように別々のイベントとして抽出してください:\n',
       '- 開始日: タイトルを「{行事名} 開始」とする\n',
       '- 終了日: タイトルを「{行事名} 終了」とする\n\n',
       '# 除外条件\n',
       '以下の条件に該当する場合は抽出から除外してください。\n',
-      '- 日次の保育内容の表\n',
+      '- 保育内容の表にある日常の活動（M活動、戸外遊び、体操教室、おけいこなど）\n',
+      '- 保育内容の表で、休みが続く期間の日別の行（休みの開始・終了は期間イベントとして抽出する）\n',
       '- 各クラス出席停止人数の表\n',
+      'ただし、保育内容の表の中でも、式典（始業式・終業式など）、行事、誕生会、訓練、半日保育や降園時刻の変更は必ず抽出してください。\n',
       '\n',
       '# 出力条件\n',
       '- event_date は必ず YYYY-MM-DD 形式（西暦）で出力してください。\n',
@@ -49,7 +54,8 @@ WITH sample AS (
   FROM `lofilab.school_agent.stg_pdf_uploads__extracted_texts` AS s
   LEFT JOIN `lofilab.school_agent.dim_documents` AS d ON s.document_id = d.document_id
   WHERE s.extracted_markdown IS NOT NULL
-  LIMIT 3
+  ORDER BY s.updated_at DESC, s.document_id
+  LIMIT 12
 ),
 
 result_flash AS (
@@ -92,10 +98,10 @@ result_flash AS (
   WHERE ml_generate_text_status = ''
 ),
 
-result_lite AS (
-  SELECT document_id, ml_generate_text_llm_result AS lite_result
+result_candidate AS (
+  SELECT document_id, ml_generate_text_llm_result AS candidate_result
   FROM ML.GENERATE_TEXT(
-    MODEL `lofilab.school_agent.gemini_flash_lite_model`,
+    MODEL `lofilab.school_agent.gemini_3_5_flash_model`,
     TABLE sample,
     STRUCT(
       TRUE AS flatten_json_output,
@@ -104,7 +110,7 @@ result_lite AS (
         "generationConfig": {
           "temperature": 0.0,
           "maxOutputTokens": 8192,
-          "thinkingConfig": {"thinkingBudget": 0},
+          "thinkingConfig": {"thinkingLevel": "MINIMAL"},
           "responseMimeType": "application/json",
           "responseSchema": {
             "type": "OBJECT",
@@ -145,31 +151,31 @@ flash_stats AS (
   GROUP BY document_id, flash_result
 ),
 
-lite_stats AS (
+candidate_stats AS (
   SELECT
     document_id,
-    ARRAY_LENGTH(JSON_QUERY_ARRAY(lite_result, '$.events')) AS lite_event_count,
+    ARRAY_LENGTH(JSON_QUERY_ARRAY(candidate_result, '$.events')) AS candidate_event_count,
     COUNTIF(SAFE.PARSE_DATE('%Y-%m-%d', JSON_VALUE(ev, '$.event_date')) IS NOT NULL)
-      AS lite_valid_dates,
-    lite_result
-  FROM result_lite,
-    UNNEST(JSON_QUERY_ARRAY(lite_result, '$.events')) AS ev
-  GROUP BY document_id, lite_result
+      AS candidate_valid_dates,
+    candidate_result
+  FROM result_candidate,
+    UNNEST(JSON_QUERY_ARRAY(candidate_result, '$.events')) AS ev
+  GROUP BY document_id, candidate_result
 )
 
 SELECT
   f.document_id,
   f.flash_event_count,
-  l.lite_event_count,
-  ABS(f.flash_event_count - l.lite_event_count)   AS count_diff,
+  l.candidate_event_count,
+  ABS(f.flash_event_count - l.candidate_event_count)   AS count_diff,
   f.flash_valid_dates,
-  l.lite_valid_dates,
+  l.candidate_valid_dates,
   -- 合否判定
-  ABS(f.flash_event_count - l.lite_event_count) <= 2 AS count_ok,
-  l.lite_valid_dates = l.lite_event_count            AS all_dates_valid,
+  ABS(f.flash_event_count - l.candidate_event_count) <= 2 AS count_ok,
+  l.candidate_valid_dates = l.candidate_event_count            AS all_dates_valid,
   -- 生の JSON（詳細確認用）
   f.flash_result                                     AS flash_raw,
-  l.lite_result                                      AS lite_raw
+  l.candidate_result                                      AS candidate_raw
 FROM flash_stats AS f
-JOIN lite_stats  AS l USING (document_id)
+JOIN candidate_stats  AS l USING (document_id)
 ORDER BY count_diff DESC;

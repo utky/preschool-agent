@@ -1,7 +1,7 @@
 # ADR-004: Gemini Thinking モード無効化（thinkingBudget: 0）
 
 ## Status
-Accepted
+Accepted（パラメータ指定は [ADR-006](./ADR-006-gemini-3-5-flash-migration.md) で置き換え）
 
 ## Context
 

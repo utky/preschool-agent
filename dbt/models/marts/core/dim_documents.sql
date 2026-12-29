@@ -7,7 +7,8 @@
             "field": "publish_date",
             "data_type": "date"
         },
-        cluster_by=["document_type"]
+        cluster_by=["document_type"],
+        on_schema_change='append_new_columns'
     )
 }}
 
@@ -60,14 +61,14 @@ generated AS (
         size,
         md5_hash,
         updated_at,
-        ml_generate_text_llm_result,
+        ml_generate_text_result,
         ml_generate_text_status
     FROM
         ML.GENERATE_TEXT(
-            model `{{ var('gcp_project_id') }}.{{ var('dataset_id') }}.gemini_flash_model`,
+            model `{{ var('gcp_project_id') }}.{{ var('dataset_id') }}.gemini_3_5_flash_model`,
             table source,
             STRUCT(
-                TRUE AS flatten_json_output,
+                FALSE AS flatten_json_output,
                 -- enum 値は GCS 外部テーブル document_type_rules の document_type カラムと一致させること
                 '''
                 {
@@ -75,7 +76,7 @@ generated AS (
                     "temperature": 0.0,
                     "maxOutputTokens": 256,
                     "thinkingConfig": {
-                      "thinkingBudget": 0
+                      "thinkingLevel": "MINIMAL"
                     },
                     "responseMimeType": "application/json",
                     "responseSchema": {
@@ -105,6 +106,13 @@ generated AS (
             )
         )
     WHERE ml_generate_text_status = ''
+),
+
+parsed AS (
+    SELECT
+        *,
+        {{ llm_result_text() }} AS ml_generate_text_llm_result
+    FROM generated
 )
 
 SELECT
@@ -123,5 +131,7 @@ SELECT
             JSON_VALUE(ml_generate_text_llm_result, '$.publish_date')
         ),
         DATE(updated_at)
-    ) AS publish_date
-FROM generated
+    ) AS publish_date,
+    CURRENT_TIMESTAMP() AS classified_at,
+    {{ llm_usage_columns() }}
+FROM parsed

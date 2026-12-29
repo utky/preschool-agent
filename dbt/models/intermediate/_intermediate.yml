@@ -47,6 +47,35 @@ models:
         data_tests:
           - not_null
 
+  - name: int_events__generated
+    description: "文書ごとのイベント抽出結果（LLM 出力）。1 文書 1 行で、イベント 0 件の文書も含む"
+    columns:
+      - name: document_id
+        description: "文書ID"
+        data_tests:
+          - not_null
+          - unique
+      - name: events_json
+        description: "LLM が出力したイベント一覧の JSON 文字列"
+      - name: ml_generate_text_status
+        description: "ML.GENERATE_TEXT のステータス（空文字列=成功、失敗時はエラー文言）"
+      - name: is_generated
+        description: "生成成否（status が空文字列かつ JSON として読めれば TRUE）。TRUE の文書は LLM に再送しない"
+        data_tests:
+          - not_null
+      - name: attempt_count
+        description: "LLM に送った回数。変数 llm_max_attempts（デフォルト 3）に達した失敗文書は再試行しない"
+        data_tests:
+          - not_null
+      - name: llm_input_tokens
+        description: "LLM の入力トークン数（記録開始前の行は NULL）"
+      - name: llm_output_tokens
+        description: "LLM の出力トークン数（思考を除く。記録開始前の行は NULL）"
+      - name: llm_thoughts_tokens
+        description: "LLM の思考トークン数（出力単価で課金される。記録開始前の行は NULL）"
+      - name: generated_at
+        description: "LLM で生成した時刻（移行した行は元の抽出時刻、イベント 0 件の文書は移行時刻）"
+
 unit_tests:
   - name: test_bullet_triggers_section_split
     description: "● で始まる行がセクション分割ポイントになり、前後が別チャンクになること"

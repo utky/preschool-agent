@@ -13,7 +13,7 @@ clean-targets:
 
 vars:
   gcp_project_id: "{{ env_var('GCP_PROJECT_ID', 'lofilab') }}"
-  dataset_id: "school_agent"
+  dataset_id: "{{ env_var('DBT_DATASET', 'school_agent') }}"
   api_data_bucket_name: "{{ env_var('API_DATA_BUCKET_NAME', 'school-agent-lofilab-api-data') }}"
   vertex_connection_name: "{{ env_var('VERTEX_CONNECTION_NAME', 'lofilab.asia-northeast1.school-agent-vertex-connection') }}"
   seeds_bucket_name: "{{ env_var('SEEDS_BUCKET_NAME', 'school-agent-lofilab-seeds') }}"
@@ -24,6 +24,7 @@ query-comment:
   job-label: true
 
 on-run-start:
+  - "{{ assert_consistent_datasets() }}"
   - "{{ create_ocr_model() }}"
   - "{{ create_url_decode_udf() }}"
   - "{{ create_split_by_headings_udf() }}"
@@ -37,7 +38,7 @@ models:
       columns: true
     staging:
       +materialized: incremental
-      +schema: school_agent
+      +schema: "{{ env_var('DBT_DATASET', 'school_agent') }}"
       +labels:
         layer: staging
         application: school-agent
@@ -46,13 +47,13 @@ models:
     marts:
       core:
         +materialized: table
-        +schema: school_agent
+        +schema: "{{ env_var('DBT_DATASET', 'school_agent') }}"
         +labels:
           layer: marts
           application: school-agent
     exports:
       +materialized: table
-      +schema: school_agent
+      +schema: "{{ env_var('DBT_DATASET', 'school_agent') }}"
       +labels:
         layer: exports
         application: school-agent
