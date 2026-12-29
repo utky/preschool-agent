@@ -7,11 +7,17 @@ Gemini の思考トークンは出力トークンとして課金される。
 Gemini 3.5 Flash は指定を省略すると MEDIUM で思考する。
 また `thinkingBudget` は Gemini 3 以降で非推奨で、PDF 入力では `INVALID_ARGUMENT` になる（ADR-006）。
 
+**MINIMAL は思考ゼロの保証ではない**（`thinkingBudget: 0` と等価ではない）。
+導入時の実測では思考トークンは 0 だったが、増えていないことを使用量の記録とテストで確認し続ける。
+
 ## 必須事項
 
 dbt モデル（`dbt/models/**/*.sql`）で ML.GENERATE_TEXT を使う場合は、
 `model_params` の `generationConfig` に必ず `"thinkingLevel": "MINIMAL"` を設定すること。
 `thinkingBudget` は使わないこと。
+
+あわせて、LLM の使用量を `llm_usage_columns()` マクロで記録し、
+`dbt/tests/assert_no_llm_thoughts_tokens.sql` の対象にそのモデルを加えること。
 
 ## NG 例
 

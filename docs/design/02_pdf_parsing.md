@@ -27,6 +27,8 @@ fct_document_chunks               ← RAG検索テーブル（メタデータ冗
   ↓
 journal / photo_album / monthly_* ← 文書種別別テーブル
   ↓
+int_events__generated             ← ML.GENERATE_TEXT (イベント抽出、1文書1行)
+  ↓
 fct_events                        ← イベント正規化（全種別から集約）
   ↓
 exp_api__documents / exp_api__events  ← Cloud Storage JSON出力 → API
@@ -166,7 +168,8 @@ dbt/models/
 │   └── stg_pdf_uploads__extracted_texts.sql  # ML.GENERATE_TEXT（増分保存）
 ├── intermediate/
 │   ├── int_document_chunks__chunked.sql       # チャンク化 + UUID生成
-│   └── int_document_chunks__embedded.sql      # ML.GENERATE_EMBEDDING
+│   ├── int_document_chunks__embedded.sql      # ML.GENERATE_EMBEDDING
+│   └── int_events__generated.sql              # ML.GENERATE_TEXT（イベント抽出結果）
 ├── marts/
 │   ├── core/
 │   │   ├── dim_documents.sql
@@ -192,3 +195,9 @@ dbt/models/
 `is_extracted`（`status = '' AND extracted_markdown IS NOT NULL`）が FALSE の行は失敗で、`ml_generate_text_status` にエラー文言が残る。
 incremental は成功済み URI のみ除外するため、ウィンドウ内の失敗行は再試行される。下流は `WHERE is_extracted` で成功行のみ読む。
 未抽出の PDF は `tests/assert_all_pdfs_extracted.sql`（warn）で検知し、ログベースアラートでメール通知する。
+
+**イベント抽出の再送防止**: `int_events__generated` は LLM の結果を 1 文書 1 行で保存する。イベント 0 件でも成功なら `is_generated = TRUE` となり、以後の実行で LLM に送らない。
+失敗した文書は `attempt_count` が 3 になるまで再試行し、残った失敗は `tests/assert_all_events_generated.sql`（warn）で検知する。
+導入前の文書は `on-run-start` の `init_int_events_generated` が LLM を呼ばずに移行する（既存の `event_id` を維持するため）。
+
+**思考トークンの監視**: LLM を呼ぶ各モデルに使用量を記録し、`tests/assert_no_llm_thoughts_tokens.sql`（warn）で検知する（[ADR-006](../adr/ADR-006-gemini-3-5-flash-migration.md)）。
